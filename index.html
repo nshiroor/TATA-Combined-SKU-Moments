@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Movement Report — STO + Dispatch Combined · Scenario 869</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-page:#ffffff;--bg-header:#EAF1F4;--bg-card:#EAF1F4;--border:#d4e0e1;
+    --text-primary:#17375E;--heading:#0A3D43;--text-secondary:#6a8e92;--text-muted:#8aa9ae;
+    --green:#4F7A28;--green-bright:#7DC242;--amber:#d97706;--red:#dc2626;
+    --font:'Roboto','Segoe UI','Helvetica Neue',Arial,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{margin:0;background:var(--bg-page);color:var(--text-primary);font-family:var(--font);}
+  .wrap{width:100%;margin:0;padding:14px 18px 30px;min-height:100vh;box-sizing:border-box;}
+
+  .tabs{display:flex;gap:2px;background:#EEF0F1;border-radius:8px;padding:4px;margin-bottom:24px;flex-wrap:wrap;}
+  .tab-btn{display:inline-flex;align-items:center;gap:7px;padding:8px 16px;font-size:14px;font-weight:500;color:#6b7280;background:transparent;border:none;border-radius:6px;cursor:pointer;font-family:inherit;white-space:nowrap;transition:background .15s,color .15s,box-shadow .15s;}
+  .tab-btn:hover{color:#1F2937;}
+  .tab-btn.active{background:#ffffff;color:#1F2937;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08);}
+  .tab-btn svg{width:16px;height:16px;flex-shrink:0;}
+  .tab-btn:not(.active) svg{stroke:#6b7280;}
+  .tab-btn.active svg{stroke:#1F2937;}
+
+  .page{display:none;}
+  .page.active{display:block;}
+
+  .page-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap;}
+  .page-title{display:flex;align-items:center;gap:10px;}
+  .icon-badge{width:34px;height:34px;border-radius:8px;background:var(--accent-bg);color:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .icon-badge svg{width:18px;height:18px;}
+  .page-title h2{margin:0;font-size:17px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--heading);display:inline-flex;align-items:center;gap:8px;}
+  .page-title .subtitle{margin:0;font-size:13px;letter-spacing:.3px;color:var(--text-secondary);}
+
+  .info-icon{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;flex-shrink:0;border:1.5px solid var(--text-secondary);color:var(--text-secondary);font-size:10px;font-weight:700;font-style:italic;cursor:default;position:relative;}
+  .info-icon:hover,.info-icon:focus{color:#fff;background:var(--heading);border-color:var(--heading);outline:none;}
+  .info-icon:hover::after,.info-icon:focus::after{content:attr(data-tooltip);position:absolute;top:calc(100% + 8px);left:0;width:280px;background:#1F2937;color:#fff;font-size:12px;font-weight:400;letter-spacing:normal;line-height:1.5;padding:9px 11px;border-radius:6px;box-shadow:0 6px 16px rgba(0,0,0,.18);z-index:30;white-space:normal;}
+
+  .scenario-chip{display:inline-flex;align-items:center;gap:7px;background:var(--bg-card);border-radius:8px;padding:7px 13px;font-size:12.5px;font-weight:600;color:var(--heading);}
+  .scenario-chip .pulse{width:8px;height:8px;border-radius:50%;background:var(--green-bright);}
+
+  .metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px;}
+  .metric-card{background:var(--bg-card);border-radius:8px;padding:14px 16px;}
+  .metric-card.feature{background:linear-gradient(135deg,#0A3D43,#17575E);}
+  .metric-card.feature .label,.metric-card.feature .sub{color:#c9e3e6;}
+  .metric-card.feature .value{color:#fff;}
+  .metric-card .label{font-size:12px;font-weight:600;color:var(--text-primary);margin:0 0 6px;}
+  .metric-card .value{font-size:22px;font-weight:700;color:var(--heading);margin:0;}
+  .metric-card .sub{font-size:11.5px;color:var(--text-secondary);margin:4px 0 0;}
+
+  .charts-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:22px;}
+  .chart-card{background:#ffffff;border:1px solid var(--border);border-radius:10px;padding:14px 16px 10px;}
+  .chart-card.wide{grid-column:1 / -1;}
+  .chart-title{margin:0 0 8px;font-size:12.5px;color:var(--text-secondary);font-weight:500;}
+  .chart-box{position:relative;height:210px;}
+  .chart-box.tall{height:260px;}
+  .chart-box canvas{width:100% !important;height:100% !important;}
+
+  .table-wrap{border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:4px;}
+  .table-scroll{overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  th{text-align:left;padding:10px 12px;font-weight:600;color:var(--text-secondary);background:var(--bg-header);border-bottom:1px solid var(--border);font-size:12.5px;white-space:nowrap;}
+  th.num,td.num{text-align:right;}
+  th.hl{background:var(--accent-bg);color:var(--accent);}
+  td.hl{background:var(--accent-bg);font-weight:600;}
+  td{padding:10px 12px;border-bottom:1px solid var(--border);color:var(--text-primary);}
+  tbody tr:last-child td{border-bottom:none;}
+  tfoot td{border-top:2px solid var(--border);border-bottom:none;}
+  td.zero{color:var(--text-muted);}
+  .dot{width:8px;height:8px;border-radius:2px;display:inline-block;}
+  .dot.ok{background:var(--green-bright);}
+  .dot.watch{background:var(--amber);}
+  .dot.rail{background:#17375E;}
+  .dot.crail{background:#1A7FA1;}
+  .dot.road{background:#d97706;}
+  .mode-pill{display:inline-block;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:20px;white-space:nowrap;}
+  .mode-pill.crail{background:#E8F4F8;color:#1A7FA1;}
+  .mode-pill.rail{background:#EAF0F6;color:#17375E;}
+  .mode-pill.road{background:#FBF0E4;color:#d97706;}
+  .src-pill{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap;}
+  .src-pill.sto{background:#EAF1F4;color:#0A3D43;}
+  .src-pill.dis{background:#F3EDFA;color:#7C4CAF;}
+  .item-code{font-size:11.5px;color:var(--text-muted);display:block;}
+  .delta{font-weight:500;}
+  .delta.pos{color:var(--green);}
+  .delta.neu{color:var(--text-secondary);font-weight:400;}
+
+  .footnote{margin-top:16px;font-size:12px;color:var(--text-muted);}
+
+  .scope-list{display:flex;flex-direction:column;gap:9px;padding-bottom:4px;}
+  .scope-item{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45;color:var(--text-primary);}
+  .scope-item .dot{margin-top:5px;flex-shrink:0;}
+  .scope-item b{font-weight:600;color:var(--heading);}
+  .scope-card{background:#ffffff;border:1px solid var(--border);border-radius:10px;padding:16px 18px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="tabs">
+    <button class="tab-btn active" data-page="mode">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 8v8"/><path d="M8 6h4a4 4 0 0 1 4 4"/><path d="M8 18h4a4 4 0 0 0 4-4"/></svg>
+      Mode Summary
+    </button>
+    <button class="tab-btn" data-page="sto">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 8v6M23 11h-6"/><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+      STO Transfers
+    </button>
+    <button class="tab-btn" data-page="dispatch">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      Customer Dispatch
+    </button>
+  </div>
+
+  <!-- MODE SUMMARY (lead / boss view) -->
+  <section class="page active" id="mode" style="--accent:#0A3D43;--accent-bg:#EAF1F4;">
+    <div class="page-header">
+      <div class="page-title">
+        <div class="icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 8v8"/><path d="M8 6h4a4 4 0 0 1 4 4"/><path d="M8 18h4a4 4 0 0 0 4-4"/></svg></div>
+        <div>
+          <h2>Total Movement by Transport Mode<span class="info-icon" tabindex="0" data-tooltip="All planned movements in Scenario 869 combined — stock transfer orders (STO) plus customer dispatches — grouped by transport mode regardless of movement type. STO uses STO Out Activity; Dispatch uses Dispatch From Activity, so nothing is double-counted.">i</span></h2>
+          <p class="subtitle">STO transfers + customer dispatches combined &middot; how much moves on each mode</p>
+        </div>
+      </div>
+      <span class="scenario-chip"><span class="pulse"></span>Scenario 869 &middot; Active &middot; 1 Oct &ndash; 30 Nov 2025</span>
+    </div>
+
+    <div class="metric-grid">
+      <div class="metric-card feature"><p class="label">Total movement (all modes)</p><p class="value">12,827 MT</p><p class="sub">STO 1,948 + Dispatch 10,879 MT</p></div>
+      <div class="metric-card"><p class="label">Road</p><p class="value">8,444 MT</p><p class="sub">65.8% of all movement</p></div>
+      <div class="metric-card"><p class="label">Container Rail (all variants)</p><p class="value">4,083 MT</p><p class="sub">31.8% of all movement</p></div>
+      <div class="metric-card"><p class="label">Conventional Rail</p><p class="value">300 MT</p><p class="sub">2.3% &middot; STO to TD66 only</p></div>
+      <div class="metric-card"><p class="label">Total rail-based</p><p class="value">4,383 MT</p><p class="sub">34.2% moves on rail</p></div>
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <p class="chart-title">Total movement by mode (MT) — STO + Dispatch</p>
+        <div class="chart-box"><canvas id="modeDoughnut"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <p class="chart-title">Mode volume split by movement type (MT, stacked)</p>
+        <div class="chart-box"><canvas id="modeTypeStack"></canvas></div>
+      </div>
+    </div>
+
+    <div class="table-wrap"><div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th></th><th>Transport mode</th><th class="num">STO (MT)</th><th class="num">Dispatch (MT)</th><th class="num hl">Total (MT)</th><th class="num">Share</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="dot road"></span></td><td>Road</td><td class="num">4.0</td><td class="num">8,440.0</td><td class="num hl">8,444.0</td><td class="num">65.8%</td></tr>
+          <tr><td><span class="dot crail"></span></td><td>Container Rail 27.3</td><td class="num">300.3</td><td class="num">1,692.6</td><td class="num hl">1,992.9</td><td class="num">15.5%</td></tr>
+          <tr><td><span class="dot crail"></span></td><td>Container Rail 31</td><td class="num">744.0</td><td class="num">434.0</td><td class="num hl">1,178.0</td><td class="num">9.2%</td></tr>
+          <tr><td><span class="dot crail"></span></td><td>Container Rail 24</td><td class="num">600.0</td><td class="num">312.0</td><td class="num hl">912.0</td><td class="num">7.1%</td></tr>
+          <tr><td><span class="dot rail"></span></td><td>Rail (conventional)</td><td class="num">300.0</td><td class="num zero">&mdash;</td><td class="num hl">300.0</td><td class="num">2.3%</td></tr>
+        </tbody>
+        <tfoot>
+          <tr><td></td><td style="font-weight:700;color:var(--heading);">Total</td><td class="num" style="font-weight:700;">1,948.3</td><td class="num" style="font-weight:700;">10,878.6</td><td class="num hl" style="font-weight:700;">12,826.9</td><td class="num">100%</td></tr>
+          <tr><td></td><td style="font-weight:600;color:var(--text-secondary);">&mdash; Container Rail subtotal</td><td class="num">1,644.3</td><td class="num">2,438.6</td><td class="num hl" style="font-weight:700;">4,082.9</td><td class="num">31.8%</td></tr>
+        </tfoot>
+      </table>
+    </div></div>
+
+    <div class="charts-row" style="margin-top:22px;">
+      <div class="chart-card wide">
+        <p class="chart-title">Daily movement (MT) — Road vs Container Rail vs Rail, stacked (STO + Dispatch)</p>
+        <div class="chart-box tall"><canvas id="dailyStack"></canvas></div>
+      </div>
+    </div>
+
+    <div class="scope-card">
+      <div class="scope-list">
+        <div class="scope-item"><span class="dot road"></span><span><b>Road carries roughly two-thirds of everything:</b> 8,444 MT (65.8%) across both movement types — but almost all of it is customer dispatch (8,440 MT). On the STO leg, Road is negligible (4 MT).</span></div>
+        <div class="scope-item"><span class="dot crail"></span><span><b>Rail moves about a third:</b> 4,383 MT (34.2%) is rail-based — 4,083 MT Container Rail plus 300 MT conventional Rail. Container Rail 27.3 is the single largest rail variant at 1,993 MT.</span></div>
+        <div class="scope-item"><span class="dot watch"></span><span><b>The two movement types use rail very differently:</b> STO is 100% rail (1,644 Container Rail + 300 Rail, only 4 MT Road) — the plant-to-hub leg. Customer dispatch is 78% Road / 22% Container Rail — the last-mile leg out of the hubs.</span></div>
+        <div class="scope-item"><span class="dot ok"></span><span><b>Timing differs too:</b> the entire STO volume moves in a single rake wave on 22 Oct, while customer dispatch runs steadily across 56 of 61 days — visible as the tall spike on the daily chart.</span></div>
+      </div>
+    </div>
+    <p class="footnote">Sources: STO_ReportFilterSelection_…xlsx (STO Out Activity) + DispatchesFilterSelection_…xlsx (Dispatch From Activity), both Scenario 869 / Active / Day ID &ne; 0, horizon 1 Oct &ndash; 30 Nov 2025. Container Rail groups the 24 / 27.3 / 31 variants. Outbound activities only, so STO and dispatch legs are not double-counted; note that a unit of product could still be counted once as an STO into a hub and again as a dispatch out of it. Quantities in MT per TCL convention.</p>
+  </section>
+
+  <!-- STO -->
+  <section class="page" id="sto" style="--accent:#17375E;--accent-bg:#EAF0F6;">
+    <div class="page-header">
+      <div class="page-title">
+        <div class="icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>
+        <div>
+          <h2>STO Transfers<span class="info-icon" tabindex="0" data-tooltip="Stock Transfer Orders (STO Out Activity) — the plant-to-hub leg ex-Mithapur, Scenario 869. Feeds the Kanpur ICD and TD66 hubs that customer dispatches then draw from.">i</span></h2>
+          <p class="subtitle">Plant-to-hub transfers &middot; Mithapur &rarr; Kanpur ICD / Kanpur TD66</p>
+        </div>
+      </div>
+      <span class="scenario-chip"><span class="pulse"></span>1,948 MT &middot; single wave 22 Oct</span>
+    </div>
+
+    <div class="metric-grid">
+      <div class="metric-card"><p class="label">Total STO volume</p><p class="value">1,948 MT</p><p class="sub">21 lines &middot; all ex-Mithapur</p></div>
+      <div class="metric-card"><p class="label">To Kanpur ICD (rail hub)</p><p class="value">1,644 MT</p><p class="sub">84.4% &middot; Container Rail</p></div>
+      <div class="metric-card"><p class="label">To Kanpur TD66</p><p class="value">304 MT</p><p class="sub">Rail 300 + Road 4</p></div>
+      <div class="metric-card"><p class="label">Mode mix</p><p class="value" style="font-size:16px;">100% rail</p><p class="sub">CR 1,644 + Rail 300 &middot; Road 4 MT</p></div>
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <p class="chart-title">STO volume by mode (MT)</p>
+        <div class="chart-box"><canvas id="stoModeBar"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <p class="chart-title">STO volume by destination hub (MT)</p>
+        <div class="chart-box"><canvas id="stoDestBar"></canvas></div>
+      </div>
+    </div>
+
+    <div class="table-wrap"><div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th></th><th>Item</th><th>Mode</th><th>Destination</th><th class="num hl">Qty (MT)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="dot crail"></span></td><td>SODIUM BICARBONATE "ALKAKARB" 50KG HDPE</td><td><span class="mode-pill crail">Container_Rail_31</span></td><td>Kanpur ICD</td><td class="num hl">310.0</td></tr>
+          <tr><td><span class="dot crail"></span></td><td>SODA ASH DENSE-50KG HDPE BAG W/O LINER</td><td><span class="mode-pill crail">Container_Rail_31</span></td><td>Kanpur ICD</td><td class="num hl">310.0</td></tr>
+          <tr><td><span class="dot crail"></span></td><td>SODA ASH LIGHT-1000 KG JUMBO BAG</td><td><span class="mode-pill crail">Container_Rail_24</span></td><td>Kanpur ICD</td><td class="num hl">310.0</td></tr>
+          <tr><td><span class="dot rail"></span></td><td>SODA ASH LIGHT-50KG HDPE BAGS W/O LINER</td><td><span class="mode-pill rail">Rail</span></td><td>Kanpur (TD66)</td><td class="num hl">300.0</td></tr>
+          <tr><td><span class="dot crail"></span></td><td>SODA ASH LIGHT-50KG HDPE BAGS W/O LINER</td><td><span class="mode-pill crail">Container_Rail_27.3</span></td><td>Kanpur ICD</td><td class="num hl">300.3</td></tr>
+          <tr><td><span class="dot crail"></span></td><td>SODA ASH LIGHT-1200 KG JUMBO BAG</td><td><span class="mode-pill crail">Container_Rail_24</span></td><td>Kanpur ICD</td><td class="num hl">290.0</td></tr>
+          <tr><td><span class="dot crail"></span></td><td>SOD.BICARB TECH-50KG HDPE BAGS</td><td><span class="mode-pill crail">Container_Rail_31</span></td><td>Kanpur ICD</td><td class="num hl">93.0</td></tr>
+          <tr><td><span class="dot crail"></span></td><td>SODAKARB BAG 50 KG SODIUM BICARBONATE</td><td><span class="mode-pill crail">Container_Rail_31</span></td><td>Kanpur ICD</td><td class="num hl">31.0</td></tr>
+          <tr><td><span class="dot road"></span></td><td>SODA ASH LIGHT-50KG HDPE BAGS W/O LINER</td><td><span class="mode-pill road">Road</span></td><td>Kanpur (TD66)</td><td class="num hl">4.0</td></tr>
+        </tbody>
+        <tfoot>
+          <tr><td></td><td style="font-weight:700;color:var(--heading);">Total</td><td></td><td></td><td class="num hl" style="font-weight:700;">1,948.3</td></tr>
+        </tfoot>
+      </table>
+    </div></div>
+    <p class="footnote">STO Out Activity, Scenario 869. All transfers originate at Mithapur and move in a single dispatch wave on 22 Oct 2025 (rake consolidation). Kanpur ICD is fed entirely by Container Rail variants; the TD66 depot takes conventional Rail with a 4 MT Road top-up.</p>
+  </section>
+
+  <!-- DISPATCH -->
+  <section class="page" id="dispatch" style="--accent:#7C4CAF;--accent-bg:#F3EDFA;">
+    <div class="page-header">
+      <div class="page-title">
+        <div class="icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+        <div>
+          <h2>Customer Dispatch<span class="info-icon" tabindex="0" data-tooltip="Customer-bound dispatches (Dispatch From Activity), Scenario 869 — the last-mile leg out of Mithapur and the two Kanpur hubs to 8 customer locations across 56 active days.">i</span></h2>
+          <p class="subtitle">Last-mile customer dispatches &middot; IMPC / IV01 / ID28 &rarr; 8 locations</p>
+        </div>
+      </div>
+      <span class="scenario-chip"><span class="pulse"></span>10,879 MT &middot; 56 active days</span>
+    </div>
+
+    <div class="metric-grid">
+      <div class="metric-card"><p class="label">Total dispatch volume</p><p class="value">10,879 MT</p><p class="sub">30 lines &middot; 8 destinations</p></div>
+      <div class="metric-card"><p class="label">Ex-Mithapur (Road)</p><p class="value">7,440 MT</p><p class="sub">68.4% &middot; direct to customer</p></div>
+      <div class="metric-card"><p class="label">Ex-Kanpur ICD (CR)</p><p class="value">2,439 MT</p><p class="sub">22.4% &middot; Container Rail</p></div>
+      <div class="metric-card"><p class="label">Ex-Kanpur TD66 (Road)</p><p class="value">1,000 MT</p><p class="sub">9.2% &middot; local road</p></div>
+      <div class="metric-card"><p class="label">Mode mix</p><p class="value" style="font-size:16px;">78 / 22</p><p class="sub">Road 8,440 &middot; CR 2,439 MT</p></div>
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <p class="chart-title">Dispatch volume by source point (MT)</p>
+        <div class="chart-box"><canvas id="disSourceDoughnut"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <p class="chart-title">Dispatch by destination (MT) — Road vs Container Rail</p>
+        <div class="chart-box"><canvas id="disDestBar"></canvas></div>
+      </div>
+    </div>
+
+    <div class="table-wrap"><div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th></th><th>Destination</th><th>Serving source(s)</th><th class="num">Road MT</th><th class="num">Container Rail MT</th><th class="num hl">Total (MT)</th><th class="num">Share</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="dot road"></span></td><td>Kanpur</td><td><span class="src-pill dis">IMPC</span></td><td class="num">4,360.0</td><td class="num zero">&mdash;</td><td class="num hl">4,360.0</td><td class="num">40.1%</td></tr>
+          <tr><td><span class="dot road"></span></td><td>Kanpur Dehat</td><td><span class="src-pill dis">IMPC · ID28 · IV01</span></td><td class="num">1,700.0</td><td class="num">140.2</td><td class="num hl">1,840.2</td><td class="num">16.9%</td></tr>
+          <tr><td><span class="dot crail"></span></td><td>Sumerpur</td><td><span class="src-pill dis">IV01 · IMPC</span></td><td class="num">720.0</td><td class="num">312.0</td><td class="num hl">1,032.0</td><td class="num">9.5%</td></tr>
+          <tr><td><span class="dot road"></span></td><td>Rania</td><td><span class="src-pill dis">IV01 · IMPC · ID28</span></td><td class="num">660.0</td><td class="num">354.9</td><td class="num hl">1,014.9</td><td class="num">9.3%</td></tr>
+          <tr><td><span class="dot crail"></span></td><td>Lucknow</td><td><span class="src-pill dis">IV01 · ID28 · IMPC</span></td><td class="num">200.0</td><td class="num">740.8</td><td class="num hl">940.8</td><td class="num">8.6%</td></tr>
+          <tr><td><span class="dot crail"></span></td><td>Varanasi</td><td><span class="src-pill dis">IMPC · ID28 · IV01</span></td><td class="num">380.0</td><td class="num">397.0</td><td class="num hl">777.0</td><td class="num">7.1%</td></tr>
+          <tr><td><span class="dot road"></span></td><td>Jajmau</td><td><span class="src-pill dis">ID28 · IV01</span></td><td class="num">360.0</td><td class="num">217.0</td><td class="num hl">577.0</td><td class="num">5.3%</td></tr>
+          <tr><td><span class="dot crail"></span></td><td>Unnao</td><td><span class="src-pill dis">IV01 · IMPC · ID28</span></td><td class="num">60.0</td><td class="num">276.7</td><td class="num hl">336.7</td><td class="num">3.1%</td></tr>
+        </tbody>
+        <tfoot>
+          <tr><td></td><td style="font-weight:700;color:var(--heading);">Total</td><td></td><td class="num" style="font-weight:700;">8,440.0</td><td class="num" style="font-weight:700;">2,438.6</td><td class="num hl" style="font-weight:700;">10,878.6</td><td class="num">100%</td></tr>
+        </tfoot>
+      </table>
+    </div></div>
+    <p class="footnote">Dispatch From Activity, Scenario 869. IMPC ships direct by Road (4-day transit); Kanpur ICD (IV01) dispatches by Container Rail (1-day); Kanpur TD66 (ID28) tops up nearby customers by Road (1-day). Road/CR splits are per destination; small cross-mode remainders may round.</p>
+  </section>
+
+</div>
+
+<script>
+  document.querySelectorAll('.tab-btn').forEach(function(tab){
+    tab.addEventListener('click', function(){
+      var t=tab.getAttribute('data-page');
+      document.querySelectorAll('.tab-btn').forEach(function(x){x.classList.remove('active');});
+      document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+      tab.classList.add('active'); document.getElementById(t).classList.add('active');
+    });
+  });
+
+  Chart.defaults.font.family="'Roboto','Segoe UI',Arial,sans-serif";
+  Chart.defaults.font.size=11.5; Chart.defaults.color='#6a8e92';
+  var C={teal:'#0A3D43',navy:'#17375E',cyan:'#1A7FA1',cyan2:'#4699b5',cyan3:'#7fbccf',green:'#7DC242',amber:'#d97706',purple:'#7C4CAF',muted:'#8aa9ae'};
+
+  // Mode doughnut (combined)
+  new Chart(document.getElementById('modeDoughnut'),{type:'doughnut',
+    data:{labels:['Road','Container Rail','Rail'],datasets:[{data:[8444,4082.9,300],backgroundColor:[C.amber,C.cyan,C.navy],borderWidth:2,borderColor:'#fff'}]},
+    options:{maintainAspectRatio:false,cutout:'58%',plugins:{legend:{position:'bottom',labels:{boxWidth:11,padding:12}},
+      tooltip:{callbacks:{label:function(x){var t=12826.9;return x.label+': '+x.parsed.toLocaleString()+' MT ('+(x.parsed/t*100).toFixed(1)+'%)';}}}}}});
+
+  // Mode x type stacked
+  new Chart(document.getElementById('modeTypeStack'),{type:'bar',
+    data:{labels:['Road','Container Rail','Rail'],datasets:[
+      {label:'STO transfer',data:[4,1644.3,300],backgroundColor:C.teal,maxBarThickness:52},
+      {label:'Customer dispatch',data:[8440,2438.6,0],backgroundColor:C.purple,maxBarThickness:52}
+    ]},
+    options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:11,padding:12}},
+      tooltip:{callbacks:{label:function(x){return x.dataset.label+': '+x.parsed.y.toLocaleString()+' MT';}}}},
+      scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,beginAtZero:true,grid:{color:'#EAF1F4'},ticks:{callback:function(v){return v.toLocaleString();}}}}}});
+
+  // Daily stacked combined
+  var dl=["01 Oct","02 Oct","03 Oct","04 Oct","05 Oct","06 Oct","07 Oct","08 Oct","09 Oct","10 Oct","11 Oct","12 Oct","13 Oct","14 Oct","15 Oct","16 Oct","17 Oct","18 Oct","19 Oct","20 Oct","21 Oct","22 Oct","23 Oct","24 Oct","25 Oct","26 Oct","27 Oct","28 Oct","29 Oct","30 Oct","31 Oct","01 Nov","02 Nov","03 Nov","04 Nov","05 Nov","06 Nov","07 Nov","08 Nov","09 Nov","10 Nov","11 Nov","12 Nov","13 Nov","14 Nov","15 Nov","16 Nov","17 Nov","18 Nov","19 Nov","20 Nov","21 Nov","22 Nov","23 Nov","24 Nov","25 Nov","26 Nov","27 Nov","28 Nov","29 Nov","30 Nov"];
+  var road=[0,160,280,200,60,160,100,100,200,160,240,220,200,160,20,20,20,0,0,80,160,4,120,240,280,140,620,60,20,220,200,80,140,120,100,0,160,180,160,200,300,140,100,80,180,160,80,80,160,0,120,240,160,180,240,260,240,60,20,60,0];
+  var rail=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,300,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
+  var crail=[0,0,0,0,31,27.3,0,58.3,27.3,0,31,54.6,31,85.6,54.6,27.3,0,0,0,0,0,1644.3,54.6,31,27.3,54.6,167.9,153.9,81.9,58.3,0,0,54.6,0,27.3,27.3,54.6,58.3,0,54.6,31,177.9,54.6,0,27.3,58.3,27.3,27.3,130.3,27.3,102.6,27.3,0,81.9,27.3,54.6,81.9,81.9,27.3,58.3,0];
+  new Chart(document.getElementById('dailyStack'),{type:'bar',
+    data:{labels:dl,datasets:[
+      {label:'Road',data:road,backgroundColor:C.amber,maxBarThickness:12},
+      {label:'Container Rail',data:crail,backgroundColor:C.cyan,maxBarThickness:12},
+      {label:'Rail',data:rail,backgroundColor:C.navy,maxBarThickness:12}
+    ]},
+    options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:11,padding:12}},
+      tooltip:{mode:'index',callbacks:{label:function(x){return x.dataset.label+': '+x.parsed.y.toLocaleString()+' MT';}}}},
+      scales:{x:{stacked:true,grid:{display:false},ticks:{maxRotation:60,autoSkip:true,maxTicksLimit:16}},
+        y:{stacked:true,beginAtZero:true,grid:{color:'#EAF1F4'},ticks:{callback:function(v){return v.toLocaleString();}}}}}});
+
+  // STO mode bar
+  new Chart(document.getElementById('stoModeBar'),{type:'bar',
+    data:{labels:['Container_Rail_31','Container_Rail_24','Container_Rail_27.3','Rail','Road'],
+      datasets:[{data:[744,600,300.3,300,4],backgroundColor:[C.cyan,C.cyan2,C.cyan3,C.navy,C.amber],borderRadius:5,maxBarThickness:44}]},
+    options:{maintainAspectRatio:false,plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:function(x){return x.parsed.y.toLocaleString()+' MT';}}}},
+      scales:{y:{beginAtZero:true,grid:{color:'#EAF1F4'},ticks:{callback:function(v){return v.toLocaleString();}}},x:{grid:{display:false}}}}});
+
+  // STO dest bar
+  new Chart(document.getElementById('stoDestBar'),{type:'bar',
+    data:{labels:['Kanpur ICD','Kanpur (TD66)'],datasets:[{data:[1644.3,304],backgroundColor:[C.cyan,C.navy],borderRadius:5,maxBarThickness:60}]},
+    options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:function(x){return x.parsed.x.toLocaleString()+' MT';}}}},
+      scales:{x:{beginAtZero:true,grid:{color:'#EAF1F4'},ticks:{callback:function(v){return v.toLocaleString();}}},y:{grid:{display:false}}}}});
+
+  // Dispatch source doughnut
+  new Chart(document.getElementById('disSourceDoughnut'),{type:'doughnut',
+    data:{labels:['IMPC · Mithapur (Road)','IV01 · Kanpur ICD (Container Rail)','ID28 · Kanpur TD66 (Road)'],
+      datasets:[{data:[7440,2438.6,1000],backgroundColor:[C.teal,C.cyan,C.navy],borderWidth:2,borderColor:'#fff'}]},
+    options:{maintainAspectRatio:false,cutout:'58%',plugins:{legend:{position:'bottom',labels:{boxWidth:11,padding:12}},
+      tooltip:{callbacks:{label:function(x){var t=10878.6;return x.label+': '+x.parsed.toLocaleString()+' MT ('+(x.parsed/t*100).toFixed(1)+'%)';}}}}}});
+
+  // Dispatch dest bar
+  new Chart(document.getElementById('disDestBar'),{type:'bar',
+    data:{labels:['Kanpur','Kanpur Dehat','Sumerpur','Rania','Lucknow','Varanasi','Jajmau','Unnao'],
+      datasets:[
+        {label:'Road',data:[4360,1700,720,660,200,380,360,60],backgroundColor:C.amber,maxBarThickness:22},
+        {label:'Container Rail',data:[0,140.2,312,354.9,740.8,397,217,276.7],backgroundColor:C.cyan,maxBarThickness:22}
+      ]},
+    options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:11,padding:12}},
+      tooltip:{callbacks:{label:function(x){return x.dataset.label+': '+x.parsed.x.toLocaleString()+' MT';}}}},
+      scales:{x:{stacked:true,beginAtZero:true,grid:{color:'#EAF1F4'},ticks:{callback:function(v){return v.toLocaleString();}}},y:{stacked:true,grid:{display:false}}}}});
+</script>
+</body>
+</html>
